@@ -1,0 +1,20 @@
+# Component specifications (no implementation)
+
+Shared state contract: each data region has status 'idle' | 'loading' | 'success' | 'error', typed data and errorMessage?: string. Loading shows a skeleton, errors show an accessible message and retry action, successful empty results show explicit empty text. Never display a stale response for a newer filter; discard superseded requests. Dates are local calendar strings, not UTC timestamps.
+
+## Home date range
+- HomeDashboard: props none; owns DateRangeFilter and threshold (number, initial 0.3). Existing KPI and chart components consume only filtered MetricsResponse; recompute all existing aggregations. Pass the same dates to alerts.
+- DateRangeInputs: props value: DateRangeFilter, facets: FacetsResponse | undefined, onChange: (value: DateRangeFilter) => void, disabled: boolean. Two labeled date inputs, clear action, visible min_date–max_date reference. Empty input omits its parameter. Start only means inclusive lower bound; end only means inclusive upper bound. Both empty means all dates. Equal dates allowed. Reject invalid calendar dates, reversed or outside facet bounds; show inline error and retain last valid applied range. Disable while facets unavailable; show retry on facets error.
+- DashboardDataRegion: props movements: MetricsResponse, status: LoadStatus, errorMessage?: string, onRetry: () => void. Loading/error/empty replace data region; empty message "No movements for the selected dates"; no misleading profit percentages.
+
+## Anomalies
+- AnomalySection: props filter: DateRangeFilter; owns threshold and loads AlertsResponse for monthly grouping.
+- ThresholdInput: props value: number, onChange: (value: number) => void. Numeric ratio 0.01–1.0, default 0.3, step 0.01; invalid or blank draft shows validation error and does not apply; display ratio and percentage help.
+- AnomalyTable: props alerts: AlertsResponse, status: LoadStatus, errorMessage?: string, onRetry: () => void. Four columns: period, recorded outcome, historical baseline average, percentage increase (increase_ratio × 100, two decimals). Preserve chronological order. Empty success renders table headers and "No anomalies detected for the selected threshold and dates." Loading/error distinct. Label baseline accurately: API uses all prior observed periods. Three-period rolling average is a PM/API discrepancy requiring product approval; do not silently relabel or invent a field.
+
+## Comparison
+- BusinessComparisonPage: props none; independent DateRangeFilter; same DateRangeInputs and validation; route proposed /comparison, navigation label "B2B vs B2C".
+- BusinessSegmentPanel: props businessType: BusinessType, categories: Category[], entries: TopCategoriesResponse, totalIncome: number, status: LoadStatus, errorMessage?: string, onRetry: () => void. Two panels side by side on desktop, stacked on narrow screens. Categories supplied from global facets, not fabricated segment-specific facets; show only returned categories with income. If segment absent in facets, show unavailable state and zero total only when confirmed. Table columns category, total income, share of segment total (100 × total_amount / totalIncome; show — if denominator zero). Keep API order, maximum five, no padding rows. B2B empty: "No B2B income categories for the selected dates." B2C empty: "No B2C income categories for the selected dates." Each panel has independent loading/error states.
+- IncomeComparisonChart: props b2bTotal: number, b2cTotal: number, status: LoadStatus, errorMessage?: string, onRetry: () => void. Two labeled bars with monetary totals; totals from full segment summary, not truncated top five. If both confirmed zero show "No income for the selected dates"; if one zero show zero bar. If either total failed, show error rather than substitute zero. Use existing chart and currency formatting conventions.
+
+LoadStatus is the union above. All props refer to api-types.ts and param-types.ts unless primitive. No component is implemented here.
