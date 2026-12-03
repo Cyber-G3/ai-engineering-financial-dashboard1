@@ -22,7 +22,33 @@ const ProfitPercentChart = lazy(() =>
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
+// GitHub Pages is static; no FastAPI backend runs on its origin.
+const PAGES_DEMO = import.meta.env.BASE_URL !== "/";
+
+function buildDemoMovements(): FinancialMovement[] {
+  const movements: FinancialMovement[] = [];
+  const categories: FinancialMovement["category"][] = [
+    "sales", "suppliers", "operational", "administrative", "others",
+  ];
+  for (let month = 1; month <= 12; month += 1) {
+    for (let index = 0; index < 24; index += 1) {
+      const isIncome = (month * 7 + index * 3) % 5 < 3;
+      movements.push({
+        create_date: `2026-${String(month).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`,
+        amount: Math.round(
+          (isIncome ? 1400 : 780) + ((month * 139 + index * 173) % (isIncome ? 6500 : 3900)),
+        ),
+        operation_type: isIncome ? "income" : "outcome",
+        category: isIncome ? "sales" : categories[1 + (index % 4)],
+        business_type: index % 2 === 0 ? "B2B" : "B2C",
+      });
+    }
+  }
+  return movements;
+}
+
 async function fetchFinancialData(): Promise<FinancialMovement[]> {
+  if (PAGES_DEMO) return buildDemoMovements();
   const response = await fetch(`${API_BASE_URL}/api/metrics`);
   if (!response.ok) {
     throw new Error(`Failed to fetch financial data: ${response.status}`);
@@ -59,7 +85,13 @@ function App() {
     >
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8">
-          <DashboardHeader period="2024 - Full Year" />
+          <DashboardHeader period={PAGES_DEMO ? "2026 · Demo data" : "Financial data"} />
+          {PAGES_DEMO ? (
+            <p role="note" className="rounded-lg border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+              Demo pública: datos financieros sintéticos generados en el navegador.
+              Esta versión de GitHub Pages no conecta con el backend FastAPI.
+            </p>
+          ) : null}
 
           {error ? (
             <div
