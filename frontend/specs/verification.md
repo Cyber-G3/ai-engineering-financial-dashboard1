@@ -22,4 +22,4 @@ Actual HTTP test responses (synthetic backend dataset; values depend on date):
 
 OpenAPI parameter constraints: top limit integer 1–20 default 5; operation_type income/outcome; group_by day/week/month default month; business_type B2B/B2C; optional dates. Existing frontend financial-types.ts uses the same movement enums and fields.
 
-Pending: full frontend dependency installation and compiler validation; student review of specifications and PM approval of baseline discrepancy. No implementation changes on this branch.
+Compiler verification: local npx --no-install tsc --noEmit returned exit 0. Root tsconfig is a solution config with no files and app config includes only src, so this alone does not check specs. Explicit npx --no-install tsc --noEmit --strict specs/api-types.ts specs/param-types.ts returned exit 0 on locally reproduced declarations (same types, comments omitted). Full frontend dependency installation/build was not verified. Student review and PM approval of baseline discrepancy remain outstanding. No implementation changes on this branch.
